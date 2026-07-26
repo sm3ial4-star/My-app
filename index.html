@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>🔐 خزنة كلمات المرور</title>
+
+    <!-- ===== CryptoJS للتشفير ===== -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js">
+    </script>
+
+    <style>
+        /* ===== التنسيقات العامة ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Tahoma', Arial, sans-serif;
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 700px;
+            width: 100%;
+            margin: 20px auto;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header .emoji {
+            font-size: 60px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .header h1 {
+            color: #ffffff;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .header p {
+            color: #8888aa;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        /* ===== شاشة القفل ===== */
+        #lockScreen {
+            display: block;
+        }
+
+        #lockScreen.hidden {
+            display: none;
+        }
+
+        .lock-icon {
+            text-align: center;
+            font-size: 80px;
+            margin: 20px 0;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            color: #ccccdd;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #ffffff;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            border-color: #6c5ce7;
+        }
+
+        .input-group input::placeholder {
+            color: #666688;
+        }
+
+        /* ===== الأزرار ===== */
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #e17055 0%, #d63031 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #fdcb6e 0%, #f39c12 100%);
+            color: #2d3436;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ccccdd;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-small {
+            padding: 8px 15px;
+            font-size: 12px;
+            width: auto;
+        }
+
+        /* ===== المحتوى الرئيسي ===== */
+        #vaultContent {
+            display: none;
+        }
+
+        #vaultContent.active {
+            display: block;
+        }
+
+        .vault-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .vault-header h2 {
+            color: #ffffff;
+            font-size: 20px;
+        }
+
+        .vault-header .badge {
+            background: rgba(108, 92, 231, 0.3);
+            color: #a29bfe;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        /* ===== نموذج إضافة كلمة مرور ===== */
+        #addForm {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        #addForm .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        #addForm .input-row input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: #ffffff;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        #addForm .input-row input:focus {
+            border-color: #6c5ce7;
+        }
+
+        #addForm .input-row input::placeholder {
+            color: #666688;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* ===== قائمة كلمات المرور ===== */
+        #passwordList {
+            margin-top: 20px;
+        }
+
+        .password-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.3s;
+        }
+
+        .password-item:hover {
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .password-info {
+            flex: 1;
+        }
+
+        .password-site {
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .password-username {
+            color: #8888aa;
+            font-size: 14px;
+        }
+
+        .password-pass {
+            color: #6c5ce7;
+            font-size: 14px;
+            font-family: monospace;
+            margin-top: 5px;
+        }
+
+        .password-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .password-actions button {
+            padding: 6px 12px;
+            font-size: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .password-actions button:active {
+            transform: scale(0.95);
+        }
+
+        .btn-show {
+            background: rgba(108, 92, 231, 0.2);
+            color: #a29bfe;
+        }
+
+        .btn-copy {
+            background: rgba(0, 184, 148, 0.2);
+            color: #00b894;
+        }
+
+        .btn-delete {
+            background: rgba(225, 112, 85, 0.2);
+            color: #e17055;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #666688;
+            padding: 40px 0;
+            font-size: 16px;
+        }
+
+        /* ===== رسائل الحالة ===== */
+        #statusMessage {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: bold;
+            display: none;
+        }
+
+        #statusMessage.success {
+            display: block;
+            background: rgba(0, 184, 148, 0.2);
+            color: #00b894;
+            border: 1px solid rgba(0, 184, 148, 0.3);
+        }
+
+        #statusMessage.error {
+            display: block;
+            background: rgba(225, 112, 85, 0.2);
+            color: #e17055;
+            border: 1px solid rgba(225, 112, 85, 0.3);
+        }
+
+        #statusMessage.info {
+            display: block;
+            background: rgba(108, 92, 231, 0.2);
+            color: #a29bfe;
+            border: 1px solid rgba(108, 92, 231, 0.3);
+        }
+
+        /* ===== زر التصدير والاستيراد ===== */
+        .vault-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .vault-actions button {
+            flex: 1;
+            min-width: 100px;
+        }
+
+        /* ===== استجابة للهواتف ===== */
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            #addForm .input-row {
+                grid-template-columns: 1fr;
+            }
+            .vault-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .password-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            .password-actions {
+                width: 100%;
+                justify-content: flex-start;
+            }
+            .vault-actions button {
+                min-width: 80px;
+                font-size: 12px;
+                padding: 10px;
+            }
+        }
+
+        .footer {
+            text-align: center;
+            color: #444466;
+            font-size: 12px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .footer a {
+            color: #6c5ce7;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- ===== الهيدر ===== -->
+        <div class="header">
+            <span class="emoji">🔐</span>
+            <h1>خزنة كلمات المرور</h1>
+            <p>آمنة ومشفرة محلياً على جهازك</p>
+        </div>
+
+        <!-- ===== شاشة القفل ===== -->
+        <div id="lockScreen">
+            <div class="lock-icon">🔒</div>
+            <div class="input-group">
+                <label>🔑 كلمة المرور الرئيسية</label>
+                <input type="password" id="masterPassword" placeholder="أدخل كلمة المرور الرئيسية..." />
+            </div>
+            <button class="btn btn-primary" id="unlockBtn">🔓 فتح الخزنة</button>
+            <button class="btn btn-secondary" id="setupBtn" style="margin-top:10px;font-size:14px;">
+                🆕 إنشاء خزنة جديدة
+            </button>
+            <div id="lockStatus" style="margin-top:15px;text-align:center;color:#e17055;display:none;"></div>
+        </div>
+
+        <!-- ===== محتوى الخزنة ===== -->
+        <div id="vaultContent">
+            <!-- رأس الخزنة -->
+            <div class="vault-header">
+                <h2>📂 كلمات المرور</h2>
+                <span class="badge" id="passwordCount">0 كلمة</span>
+            </div>
+
+            <!-- نموذج الإضافة -->
+            <div id="addForm">
+                <div class="input-row">
+                    <input type="text" id="siteInput" placeholder="🌐 الموقع (مثال: google.com)" />
+                    <input type="text" id="usernameInput" placeholder="👤 اسم المستخدم" />
+                </div>
+                <div class="input-row">
+                    <input type="text" id="passwordInput" placeholder="🔑 كلمة المرور" />
+                </div>
+                <button class="btn btn-success" id="addBtn">➕ إضافة كلمة مرور</button>
+            </div>
+
+            <!-- قائمة كلمات المرور -->
+            <div id="passwordList">
+                <div class="empty-message">📭 لا توجد كلمات مرور محفوظة</div>
+            </div>
+
+            <!-- أزرار إضافية -->
+            <div class="vault-actions">
+                <button class="btn btn-secondary" id="exportBtn">📤 تصدير</button>
+                <button class="btn btn-secondary" id="importBtn">📥 استيراد</button>
+                <button class="btn btn-danger" id="clearAllBtn">🗑️ مسح الكل</button>
+                <button class="btn btn-warning" id="lockBtn">🔒 قفل الخزنة</button>
+            </div>
+
+            <!-- ملف استيراد مخفي -->
+            <input type="file" id="importFile" accept=".json" style="display:none;" />
+        </div>
+
+        <!-- ===== رسائل الحالة ===== -->
+        <div id="statusMessage"></div>
+
+        <!-- ===== الفوتر ===== -->
+        <div class="footer">
+            ⚠️ للتجربة والتعلم فقط - لا تخزن كلمات مرور حقيقية
+        </div>
+    </div>
+
+    <!-- ===== الكود الرئيسي ===== -->
+    <script>
+        // =============================================
+        // تطبيق خزنة كلمات المرور
+        // =============================================
+
+        // ===== 1. المتغيرات الأساسية =====
+        const STORAGE_KEY = 'secure_vault_data';
+        const SALT = 'vault_salt_2024'; // ملح للتشفير
+
+        let isUnlocked = false;
+        let currentMasterPassword = '';
+
+        // ===== 2. عناصر DOM =====
+        const lockScreen = document.getElementById('lockScreen');
+        const vaultContent = document.getElementById('vaultContent');
+        const masterPasswordInput = document.getElementById('masterPassword');
+        const unlockBtn = document.getElementById('unlockBtn');
+        const setupBtn = document.getElementById('setupBtn');
+        const lockBtn = document.getElementById('lockBtn');
+        const lockStatus = document.getElementById('lockStatus');
+
+        const siteInput = document.getElementById('siteInput');
+        const usernameInput = document.getElementById('usernameInput');
+        const passwordInput = document.getElementById('passwordInput');
+        const addBtn = document.getElementById('addBtn');
+
+        const passwordList = document.getElementById('passwordList');
+        const passwordCount = document.getElementById('passwordCount');
+
+        const exportBtn = document.getElementById('exportBtn');
+        const importBtn = document.getElementById('importBtn');
+        const importFile = document.getElementById('importFile');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+
+        const statusDiv = document.getElementById('statusMessage');
+
+        // ===== 3. دوال التشفير =====
+        function encryptData(data, password) {
+            const json = JSON.stringify(data);
+            return CryptoJS.AES.encrypt(json, password + SALT).toString();
+        }
+
+        function decryptData(encrypted, password) {
+            try {
+                const bytes = CryptoJS.AES.decrypt(encrypted, password + SALT);
+                const json = bytes.toString(CryptoJS.enc.Utf8);
+                if (!json) return null;
+                return JSON.parse(json);
+            } catch {
+                return null;
+            }
+        }
+
+        // ===== 4. دوال التخزين =====
+        function getVaultData() {
+            try {
+                const data = localStorage.getItem(STORAGE_KEY);
+                return data ? JSON.parse(data) : null;
+            } catch {
+                return null;
+            }
+        }
+
+        function saveVaultData(encryptedData) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(encryptedData));
+        }
+
+        function loadVault(password) {
+            const vault = getVaultData();
+            if (!vault) return null;
+            return decryptData(vault, password);
+        }
+
+        function saveVault(data, password) {
+            const encrypted = encryptData(data, password);
+            saveVaultData(encrypted);
+        }
+
+        // ===== 5. دوال الخزنة =====
+        function unlockVault(password) {
+            const data = loadVault(password);
+            if (data === null) {
+                return false;
+            }
+            currentMasterPassword = password;
+            isUnlocked = true;
+            return data;
+        }
+
+        function createVault(password) {
+            const emptyVault = { passwords: [], createdAt: new Date().toISOString() };
+            saveVault(emptyVault, password);
+            return true;
+        }
+
+        function getPasswords() {
+            const vault = getVaultData();
+            if (!vault) return [];
+            const decrypted = decryptData(vault, currentMasterPassword);
+            return decrypted ? decrypted.passwords : [];
+        }
+
+        function savePasswords(passwords) {
+            const vault = { passwords: passwords, updatedAt: new Date().toISOString() };
+            saveVault(vault, currentMasterPassword);
+        }
+
+        // ===== 6. عرض كلمات المرور =====
+        function displayPasswords() {
+            const passwords = getPasswords();
+
+            passwordCount.textContent = `${passwords.length} كلمة`;
+
+            if (passwords.length === 0) {
+                passwordList.innerHTML = '<div class="empty-message">📭 لا توجد كلمات مرور محفوظة</div>';
+                return;
+            }
+
+            passwordList.innerHTML = passwords.map((item, index) => `
+                <div class="password-item">
+                    <div class="password-info">
+                        <div class="password-site">🌐 ${escapeHtml(item.site)}</div>
+                        <div class="password-username">👤 ${escapeHtml(item.username)}</div>
+                        <div class="password-pass" id="pass_${index}">
+                            🔑 ${'•'.repeat(8)}
+                        </div>
+                    </div>
+                    <div class="password-actions">
+                        <button class="btn-show" onclick="togglePassword(${index})">👁️</button>
+                        <button class="btn-copy" onclick="copyPassword(${index})">📋</button>
+                        <button class="btn-delete" onclick="deletePassword(${index})">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ===== 7. دوال التحكم بكلمات المرور =====
+        function addPassword(site, username, password) {
+            const passwords = getPasswords();
+            passwords.push({
+                site: site.trim(),
+                username: username.trim(),
+                password: password.trim(),
+                created: new Date().toISOString()
+            });
+            savePasswords(passwords);
+            displayPasswords();
+            showStatus('✅ تمت إضافة كلمة المرور بنجاح!', 'success');
+        }
+
+        function deletePassword(index) {
+            if (!confirm('⚠️ هل أنت متأكد من حذف هذه الكلمة؟')) return;
+            const passwords = getPasswords();
+            passwords.splice(index, 1);
+            savePasswords(passwords);
+            displayPasswords();
+            showStatus('🗑️ تم حذف كلمة المرور', 'info');
+        }
+
+        function togglePassword(index) {
+            const passwords = getPasswords();
+            const item = passwords[index];
+            const passElement = document.getElementById(`pass_${index}`);
+            if (passElement.textContent.includes('•')) {
+                passElement.textContent = `🔑 ${item.password}`;
+            } else {
+                passElement.textContent = `🔑 ${'•'.repeat(8)}`;
+            }
+        }
+
+        function copyPassword(index) {
+            const passwords = getPasswords();
+            const password = passwords[index].password;
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(password).then(() => {
+                    showStatus('📋 تم نسخ كلمة المرور!', 'success');
+                }).catch(() => {
+                    fallbackCopy(password);
+                });
+            } else {
+                fallbackCopy(password);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showStatus('📋 تم نسخ كلمة المرور!', 'success');
+            } catch {
+                showStatus('❌ فشل النسخ', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // ===== 8. دوال التصدير والاستيراد =====
+        function exportVault() {
+            const passwords = getPasswords();
+            if (passwords.length === 0) {
+                showStatus('📭 لا توجد بيانات للتصدير', 'error');
+                return;
+            }
+
+            const data = {
+                exportedAt: new Date().toISOString(),
+                count: passwords.length,
+                passwords: passwords
+            };
+
+            const json = JSON.stringify(data, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `vault_backup_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            showStatus('📤 تم تصدير البيانات بنجاح!', 'success');
+        }
+
+        function importVault(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!data.passwords || !Array.isArray(data.passwords)) {
+                        showStatus('❌ ملف غير صالح', 'error');
+                        return;
+                    }
+                    const passwords = getPasswords();
+                    const newPasswords = passwords.concat(data.passwords);
+                    savePasswords(newPasswords);
+                    displayPasswords();
+                    showStatus(`📥 تم استيراد ${data.passwords.length} كلمة مرور!`, 'success');
+                } catch {
+                    showStatus('❌ خطأ في قراءة الملف', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function clearAllPasswords() {
+            if (!confirm('⚠️ هل أنت متأكد من حذف كل كلمات المرور؟')) return;
+            if (!confirm('⚠️ تأكيد نهائي: هذه العملية لا يمكن التراجع عنها!')) return;
+            savePasswords([]);
+            displayPasswords();
+            showStatus('🗑️ تم حذف كل كلمات المرور', 'info');
+        }
+
+        // ===== 9. دوال عرض الحالة =====
+        function showStatus(msg, type = 'success') {
+            statusDiv.textContent = msg;
+            statusDiv.className = type;
+            clearTimeout(statusDiv._timeout);
+            statusDiv._timeout = setTimeout(() => {
+                statusDiv.className = '';
+                statusDiv.textContent = '';
+            }, 5000);
+        }
+
+        // ===== 10. دوال القفل والفتح =====
+        function lockVault() {
+            isUnlocked = false;
+            currentMasterPassword = '';
+            vaultContent.classList.remove('active');
+            lockScreen.classList.remove('hidden');
+            masterPasswordInput.value = '';
+            showStatus('🔒 تم قفل الخزنة', 'info');
+        }
+
+        function unlockVaultUI() {
+            const password = masterPasswordInput.value.trim();
+
+            if (!password) {
+                lockStatus.textContent = '⚠️ الرجاء إدخال كلمة المرور';
+                lockStatus.style.display = 'block';
+                return;
+            }
+
+            const data = unlockVault(password);
+
+            if (data === false) {
+                lockStatus.textContent = '❌ كلمة المرور غير صحيحة';
+                lockStatus.style.display = 'block';
+                return;
+            }
+
+            lockStatus.style.display = 'none';
+            lockScreen.classList.add('hidden');
+            vaultContent.classList.add('active');
+            displayPasswords();
+            showStatus('🔓 تم فتح الخزنة بنجاح!', 'success');
+        }
+
+        function setupVault() {
+            const password = prompt('🔑 أنشئ كلمة مرور رئيسية للخزنة (على الأقل 4 أحرف):');
+
+            if (!password || password.length < 4) {
+                alert('كلمة المرور يجب أن تكون 4 أحرف على الأقل');
+                return;
+            }
+
+            const confirmPassword = prompt('🔑 أعد كتابة كلمة المرور للتأكيد:');
+
+            if (password !== confirmPassword) {
+                alert('❌ كلمة المرور غير متطابقة!');
+                return;
+            }
+
+            if (createVault(password)) {
+                alert('✅ تم إنشاء الخزنة بنجاح!');
+                masterPasswordInput.value = password;
+                unlockVaultUI();
+            } else {
+                alert('❌ حدث خطأ في إنشاء الخزنة');
+            }
+        }
+
+        // ===== 11. الأحداث =====
+        // فتح الخزنة
+        unlockBtn.addEventListener('click', unlockVaultUI);
+        masterPasswordInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                unlockVaultUI();
+            }
+        });
+
+        // إنشاء خزنة جديدة
+        setupBtn.addEventListener('click', setupVault);
+
+        // قفل الخزنة
+        lockBtn.addEventListener('click', lockVault);
+
+        // إضافة كلمة مرور
+        addBtn.addEventListener('click', function() {
+            const site = siteInput.value.trim();
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value.trim();
+
+            if (!site || !username || !password) {
+                showStatus('⚠️ الرجاء ملء جميع الحقول', 'error');
+                return;
+            }
+
+            addPassword(site, username, password);
+            siteInput.value = '';
+            usernameInput.value = '';
+            passwordInput.value = '';
+        });
+
+        // الضغط على Enter في حقول الإضافة
+        [siteInput, usernameInput, passwordInput].forEach(input => {
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    addBtn.click();
+                }
+            });
+        });
+
+        // تصدير
+        exportBtn.addEventListener('click', exportVault);
+
+        // استيراد
+        importBtn.addEventListener('click', function() {
+            importFile.click();
+        });
+
+        importFile.addEventListener('change', function(e) {
+            if (this.files.length > 0) {
+                importVault(this.files[0]);
+                this.value = '';
+            }
+        });
+
+        // مسح الكل
+        clearAllBtn.addEventListener('click', clearAllPasswords);
+
+        // ===== 12. تهيئة الصفحة =====
+        function init() {
+            const vault = getVaultData();
+
+            if (!vault) {
+                // لا توجد خزنة، نعرض شاشة القفل مع رسالة
+                lockScreen.classList.remove('hidden');
+                vaultContent.classList.remove('active');
+                lockStatus.textContent = '🔑 أنشئ خزنة جديدة أولاً';
+                lockStatus.style.display = 'block';
+            } else {
+                // توجد خزنة، ننتظر كلمة المرور
+                lockScreen.classList.remove('hidden');
+                vaultContent.classList.remove('active');
+                lockStatus.textContent = '🔒 أدخل كلمة المرور لفتح الخزنة';
+                lockStatus.style.display = 'block';
+            }
+
+            console.log('🔐 خزنة كلمات المرور جاهزة!');
+            console.log('📊 عدد الكلمات المحفوظة:', getPasswords().length);
+        }
+
+        init();
+
+        // جعل الدوال عامة
+        window.togglePassword = togglePassword;
+        window.copyPassword = copyPassword;
+        window.deletePassword = deletePassword;
+    </script>
+
+</body>
+</html>
